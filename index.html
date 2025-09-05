@@ -1,0 +1,1549 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Football Prediction 3D - نظام متعدد الأنظمة</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    :root {
+      --primary: #ff0080;
+      --secondary: #e94560;
+      --dark: #1a1a2e;
+      --darker: #0f0f23;
+      --light: #ffffff;
+      --accent: #00ffcc;
+      --gray: #aaa;
+    }
+
+    body {
+      background: linear-gradient(135deg, var(--darker), var(--dark));
+      color: var(--light);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* شريط التنقل العلوي */
+    .top-nav {
+      background: rgba(25, 25, 45, 0.95);
+      padding: 15px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+    }
+
+    .menu-toggle {
+      font-size: 28px;
+      background: none;
+      border: none;
+      color: var(--primary);
+      cursor: pointer;
+      padding: 5px 10px;
+      border-radius: 8px;
+      transition: all 0.3s;
+    }
+
+    .menu-toggle:hover {
+      background: rgba(255, 0, 128, 0.2);
+      transform: rotate(90deg);
+    }
+
+    .user-info {
+      font-weight: bold;
+      color: var(--secondary);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .user-avatar {
+      width: 36px;
+      height: 36px;
+      background: var(--primary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+    }
+
+    /* القائمة الجانبية */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      right: -320px;
+      width: 300px;
+      height: 100vh;
+      background: linear-gradient(135deg, #16213e, #0f3460);
+      padding: 30px 20px;
+      transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      box-shadow: -5px 0 25px rgba(0,0,0,0.4);
+      z-index: 200;
+      overflow-y: auto;
+    }
+
+    .sidebar.active {
+      right: 0;
+    }
+
+    .sidebar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .sidebar h3 {
+      color: var(--primary);
+      font-size: 20px;
+    }
+
+    .close-sidebar {
+      background: none;
+      border: none;
+      color: var(--light);
+      font-size: 24px;
+      cursor: pointer;
+    }
+
+    .sidebar-menu {
+      margin-bottom: 30px;
+    }
+
+    .sidebar-menu h4 {
+      color: var(--accent);
+      margin: 20px 0 10px 0;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .sidebar a {
+      display: block;
+      padding: 12px 15px;
+      color: var(--light);
+      text-decoration: none;
+      border-radius: 8px;
+      margin-bottom: 5px;
+      transition: all 0.3s;
+      text-align: right;
+      position: relative;
+    }
+
+    .sidebar a:hover {
+      background: rgba(255, 0, 128, 0.3);
+      transform: translateX(-5px);
+    }
+
+    .sidebar a.active {
+      background: rgba(255, 0, 128, 0.5);
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    .sidebar a:before {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 4px;
+      height: 0;
+      background: var(--accent);
+      border-radius: 2px;
+      transition: height 0.3s;
+    }
+
+    .sidebar a:hover:before {
+      height: 60%;
+    }
+
+    .sidebar .logout {
+      margin-top: auto;
+      background: linear-gradient(45deg, var(--secondary), #ff4da6);
+      color: white;
+      text-align: center;
+      font-weight: bold;
+      padding: 15px;
+      border-radius: 8px;
+      transition: all 0.3s;
+    }
+
+    .sidebar .logout:hover {
+      background: linear-gradient(45deg, #ff0080, var(--secondary));
+      transform: translateX(0) scale(1.05);
+      box-shadow: 0 5px 15px rgba(255, 0, 128, 0.4);
+    }
+
+    /* المحتوى الرئيسي */
+    .container {
+      padding: 30px 20px;
+      max-width: 1200px;
+      margin: 60px auto 0;
+    }
+
+    .page-title {
+      text-align: center;
+      margin-bottom: 30px;
+      font-size: 32px;
+      color: var(--secondary);
+      text-shadow: 0 0 10px rgba(233, 69, 96, 0.5);
+      position: relative;
+    }
+
+    .page-title:after {
+      content: '';
+      display: block;
+      width: 100px;
+      height: 4px;
+      background: linear-gradient(90deg, transparent, var(--primary), transparent);
+      margin: 10px auto;
+      border-radius: 2px;
+    }
+
+    /* نظام التبويبات */
+    .tabs {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tab-btn {
+      padding: 12px 25px;
+      background: rgba(255,255,255,0.05);
+      border: 2px solid transparent;
+      color: var(--light);
+      border-radius: 30px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s;
+      min-width: 150px;
+      text-align: center;
+    }
+
+    .tab-btn:hover {
+      background: rgba(255, 0, 128, 0.2);
+      transform: translateY(-3px);
+    }
+
+    .tab-btn.active {
+      background: rgba(255, 0, 128, 0.3);
+      border-color: var(--primary);
+      color: var(--accent);
+      box-shadow: 0 5px 15px rgba(255, 0, 128, 0.3);
+    }
+
+    /* بطاقات المحتوى */
+    .tab-content {
+      display: none;
+      animation: fadeIn 0.5s ease-in;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: rgba(255,255,255,0.05);
+      backdrop-filter: blur(10px);
+      border-radius: 20px;
+      padding: 30px;
+      margin-bottom: 30px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      transform-style: preserve-3d;
+      transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .card:hover {
+      transform: translateY(-10px) rotateX(2deg) rotateY(2deg);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+      background: rgba(255,255,255,0.08);
+    }
+
+    .card-title {
+      font-size: 24px;
+      color: var(--primary);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .card-title i {
+      font-size: 28px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 180px;
+      padding: 15px;
+      margin-bottom: 20px;
+      border-radius: 15px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05);
+      color: white;
+      font-size: 16px;
+      resize: none;
+      transition: all 0.3s;
+      font-family: inherit;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 20px rgba(255, 0, 128, 0.3);
+      background: rgba(255,255,255,0.1);
+    }
+
+    .input-group {
+      margin-bottom: 20px;
+    }
+
+    .input-group label {
+      display: block;
+      margin-bottom: 8px;
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05);
+      color: white;
+      font-size: 16px;
+      transition: all 0.3s;
+    }
+
+    input[type="text"]:focus,
+    input[type="number"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 15px rgba(255, 0, 128, 0.3);
+      background: rgba(255,255,255,0.1);
+    }
+
+    button {
+      background: linear-gradient(45deg, var(--primary), var(--secondary));
+      color: white;
+      border: none;
+      padding: 15px 30px;
+      border-radius: 15px;
+      font-size: 18px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s;
+      margin: 20px 0;
+      display: inline-block;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      box-shadow: 0 5px 15px rgba(255, 0, 128, 0.3);
+    }
+
+    button:hover {
+      transform: translateY(-5px) scale(1.05);
+      box-shadow: 0 10px 25px rgba(255, 0, 128, 0.5);
+      background: linear-gradient(45deg, var(--secondary), var(--primary));
+    }
+
+    button:active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    #result {
+      margin-top: 30px;
+      min-height: 200px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: rgba(22, 33, 62, 0.8);
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 5px 25px rgba(0,0,0,0.3);
+      margin-top: 20px;
+      transform-style: preserve-3d;
+      transition: transform 0.3s;
+    }
+
+    table:hover {
+      transform: rotateX(3deg);
+      box-shadow: 0 10px 35px rgba(0,0,0,0.4);
+    }
+
+    th, td {
+      padding: 15px;
+      text-align: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    th {
+      background: linear-gradient(45deg, var(--secondary), var(--primary));
+      color: white;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-size: 14px;
+    }
+
+    td {
+      color: #ddd;
+      font-size: 16px;
+    }
+
+    .highlight {
+      color: var(--accent);
+      font-weight: bold;
+      font-size: 1.1em;
+      text-shadow: 0 0 5px rgba(0, 255, 204, 0.5);
+    }
+
+    .system-info {
+      background: rgba(0, 255, 204, 0.1);
+      border-left: 4px solid var(--accent);
+      padding: 15px;
+      border-radius: 0 10px 10px 0;
+      margin: 20px 0;
+    }
+
+    /* التذييل */
+    footer {
+      text-align: center;
+      padding: 40px 20px;
+      margin-top: 50px;
+      background: rgba(15, 15, 35, 0.9);
+      color: var(--gray);
+      font-size: 14px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+
+    footer a {
+      color: var(--primary);
+      text-decoration: none;
+      transition: all 0.3s;
+    }
+
+    footer a:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .contact-info {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+
+    .contact-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .contact-icon {
+      color: var(--accent);
+      font-weight: bold;
+    }
+
+    /* تأثير ثلاثي الأبعاد للعناصر */
+    .three-d-effect {
+      transform-style: preserve-3d;
+      perspective: 1000px;
+    }
+
+    .three-d-effect:hover {
+      transform: rotateX(5deg) rotateY(5deg);
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      .container {
+        padding: 20px 15px;
+        margin-top: 70px;
+      }
+      
+      .sidebar {
+        width: 280px;
+      }
+      
+      .tabs {
+        flex-direction: column;
+        align-items: center;
+      }
+      
+      .tab-btn {
+        min-width: 250px;
+      }
+      
+      .card {
+        padding: 20px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .top-nav {
+        padding: 10px 15px;
+      }
+      
+      .page-title {
+        font-size: 24px;
+      }
+      
+      .sidebar {
+        width: 100%;
+        right: -100%;
+      }
+      
+      .sidebar.active {
+        right: 0;
+      }
+    }
+
+    /* Animation for 3D effect */
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotateY(0deg); }
+      50% { transform: translateY(-10px) rotateY(3deg); }
+    }
+
+    .floating {
+      animation: float 3s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- شريط التنقل -->
+  <div class="top-nav">
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="user-info">
+      <div class="user-avatar" id="userInitial">👤</div>
+      <span>مرحباً، <span id="userName">زائر</span></span>
+    </div>
+  </div>
+
+  <!-- القائمة الجانبية -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <h3>Football Prediction 3D</h3>
+      <button class="close-sidebar" onclick="toggleSidebar()">×</button>
+    </div>
+    
+    <div class="sidebar-menu">
+      <h4>الأنظمة</h4>
+      <a href="#" class="system-link active" data-system="system1">نظام 61 توقع</a>
+      <a href="#" class="system-link" data-system="system2">نظام 42 توقع</a>
+      <a href="#" class="system-link" data-system="system3">نظام إحصائي 61</a>
+      <a href="#" class="system-link" data-system="system4">نظام إحصائي 42</a>
+      <a href="#" class="system-link" data-system="system5">نظام متقدم 67</a>
+      <a href="#" class="system-link" data-system="system6">نظام الذكاء 42</a>
+    </div>
+    
+    <div class="sidebar-menu">
+      <h4>الإعدادات</h4>
+      <a href="#" onclick="showLoginModal()">تسجيل الدخول</a>
+      <a href="#" onclick="clearHistory()">مسح التاريخ</a>
+      <a href="#" onclick="exportData()">تصدير البيانات</a>
+    </div>
+    
+    <button class="logout" onclick="logout()">تسجيل الخروج</button>
+  </div>
+
+  <!-- نافذة تسجيل الدخول -->
+  <div id="loginModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 300; display: flex; align-items: center; justify-content: center;">
+    <div class="card" style="max-width: 400px; margin: 0; transform: translateY(0);">
+      <h2 style="text-align: center; color: var(--primary); margin-bottom: 20px;">🔐 تسجيل الدخول</h2>
+      <div class="input-group">
+        <label for="loginUsername">اسم المستخدم</label>
+        <input type="text" id="loginUsername" placeholder="أدخل اسم المستخدم">
+      </div>
+      <div class="input-group">
+        <label for="loginPassword">كلمة المرور</label>
+        <input type="password" id="loginPassword" placeholder="أدخل كلمة المرور">
+      </div>
+      <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;">
+        <button onclick="login()" style="flex: 1;">تسجيل الدخول</button>
+        <button onclick="closeLoginModal()" style="background: #666;">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- المحتوى الرئيسي -->
+  <div class="container">
+    <h1 class="page-title">⚽ Football Prediction 3D - الأنظمة المتعددة</h1>
+    
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="prediction">لوحة التوقعات</button>
+      <button class="tab-btn" data-tab="statistics">إدخال الإحصائيات</button>
+      <button class="tab-btn" data-tab="history">تاريخ التوقعات</button>
+    </div>
+
+    <!-- لوحة التوقعات -->
+    <div class="tab-content active" id="prediction-tab">
+      <div class="card floating">
+        <h2 class="card-title">🔮 أنظمة التوقع المتعددة</h2>
+        <p class="system-info">اختر النظام الذي تريده من القائمة الجانبية أو من خلال الأزرار أدناه لبدء التوقع.</p>
+        
+        <div style="display: flex; flex-wrap: wrap; gap: 15px; margin: 25px 0;">
+          <button onclick="switchSystem('system1')">نظام 61 توقع</button>
+          <button onclick="switchSystem('system2')">نظام 42 توقع</button>
+          <button onclick="switchSystem('system3')">نظام إحصائي 61</button>
+          <button onclick="switchSystem('system4')">نظام إحصائي 42</button>
+          <button onclick="switchSystem('system5')">نظام متقدم 67</button>
+          <button onclick="switchSystem('system6')">نظام الذكاء 42</button>
+        </div>
+
+        <div id="system1" class="system-content active">
+          <h3 style="color: var(--accent); margin-bottom: 15px;">نظام 61 توقع (نسخة النصوص)</h3>
+          <textarea id="statsInput1" placeholder="📌 الصق هنا جميع إحصائيات المباراة..."></textarea>
+          <button onclick="makePrediction1()">🚀 توليد التوقع (نظام 61)</button>
+        </div>
+
+        <div id="system2" class="system-content" style="display: none;">
+          <h3 style="color: var(--accent); margin-bottom: 15px;">نظام 42 توقع (نسخة الرموز)</h3>
+          <textarea id="statsInput2" placeholder="📌 الصق هنا جميع إحصائيات المباراة..."></textarea>
+          <button onclick="makePrediction2()">🚀 توليد التوقع (نظام 42)</button>
+        </div>
+
+        <div id="system3" class="system-content" style="display: none;">
+          <h3 style="color: var(--accent); margin-bottom: 15px;">نظام إحصائي 61 (مدخلات الفريقين)</h3>
+          <div class="input-group">
+            <label for="team1Name">اسم الفريق الأول</label>
+            <input type="text" id="team1Name" placeholder="أدخل اسم الفريق الأول">
+          </div>
+          <div class="input-group">
+            <label for="team1Matches">عدد مباريات الفريق الأول</label>
+            <input type="number" id="team1Matches" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team1GoalsFor">أهداف الفريق الأول</label>
+            <input type="number" id="team1GoalsFor" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team1GoalsAgainst">أهداف دخلت على الفريق الأول</label>
+            <input type="number" id="team1GoalsAgainst" placeholder="0">
+          </div>
+          
+          <div class="input-group">
+            <label for="team2Name">اسم الفريق الثاني</label>
+            <input type="text" id="team2Name" placeholder="أدخل اسم الفريق الثاني">
+          </div>
+          <div class="input-group">
+            <label for="team2Matches">عدد مباريات الفريق الثاني</label>
+            <input type="number" id="team2Matches" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team2GoalsFor">أهداف الفريق الثاني</label>
+            <input type="number" id="team2GoalsFor" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team2GoalsAgainst">أهداف دخلت على الفريق الثاني</label>
+            <input type="number" id="team2GoalsAgainst" placeholder="0">
+          </div>
+          
+          <button onclick="makePrediction3()">🚀 توليد التوقع (إحصائي 61)</button>
+        </div>
+
+        <div id="system4" class="system-content" style="display: none;">
+          <h3 style="color: var(--accent); margin-bottom: 15px;">نظام إحصائي 42 (مدخلات الفريقين)</h3>
+          <div class="input-group">
+            <label for="team1Name4">اسم الفريق الأول</label>
+            <input type="text" id="team1Name4" placeholder="أدخل اسم الفريق الأول">
+          </div>
+          <div class="input-group">
+            <label for="team1Matches4">عدد مباريات الفريق الأول</label>
+            <input type="number" id="team1Matches4" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team1GoalsFor4">أهداف الفريق الأول</label>
+            <input type="number" id="team1GoalsFor4" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team1GoalsAgainst4">أهداف دخلت على الفريق الأول</label>
+            <input type="number" id="team1GoalsAgainst4" placeholder="0">
+          </div>
+          
+          <div class="input-group">
+            <label for="team2Name4">اسم الفريق الثاني</label>
+            <input type="text" id="team2Name4" placeholder="أدخل اسم الفريق الثاني">
+          </div>
+          <div class="input-group">
+            <label for="team2Matches4">عدد مباريات الفريق الثاني</label>
+            <input type="number" id="team2Matches4" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team2GoalsFor4">أهداف الفريق الثاني</label>
+            <input type="number" id="team2GoalsFor4" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team2GoalsAgainst4">أهداف دخلت على الفريق الثاني</label>
+            <input type="number" id="team2GoalsAgainst4" placeholder="0">
+          </div>
+          
+          <button onclick="makePrediction4()">🚀 توليد التوقع (إحصائي 42)</button>
+        </div>
+
+        <div id="system5" class="system-content" style="display: none;">
+          <h3 style="color: var(--accent); margin-bottom: 15px;">نظام متقدم 67 (توقعات موسعة)</h3>
+          <div class="input-group">
+            <label for="team1Name5">اسم الفريق الأول</label>
+            <input type="text" id="team1Name5" placeholder="أدخل اسم الفريق الأول">
+          </div>
+          <div class="input-group">
+            <label for="team2Name5">اسم الفريق الثاني</label>
+            <input type="text" id="team2Name5" placeholder="أدخل اسم الفريق الثاني">
+          </div>
+          <div class="input-group">
+            <label for="team1Matches5">عدد مباريات الفريق الأول</label>
+            <input type="number" id="team1Matches5" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team2Matches5">عدد مباريات الفريق الثاني</label>
+            <input type="number" id="team2Matches5" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team1Goals5">أهداف الفريق الأول</label>
+            <input type="number" id="team1Goals5" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team2Goals5">أهداف الفريق الثاني</label>
+            <input type="number" id="team2Goals5" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team1Conceded5">أهداف دخلت على الفريق الأول</label>
+            <input type="number" id="team1Conceded5" placeholder="0">
+          </div>
+          <div class="input-group">
+            <label for="team2Conceded5">أهداف دخلت على الفريق الثاني</label>
+            <input type="number" id="team2Conceded5" placeholder="0">
+          </div>
+          
+          <button onclick="makePrediction5()">🚀 توليد التوقع (متقدم 67)</button>
+        </div>
+
+        <div id="system6" class="system-content" style="display: none;">
+          <h3 style="color: var(--accent); margin-bottom: 15px;">نظام الذكاء 42 (7 طرق توقع)</h3>
+          <div class="input-group">
+            <label for="matchId">معرف المباراة</label>
+            <input type="text" id="matchId" placeholder="أدخل معرف المباراة">
+          </div>
+          <div class="input-group">
+            <label for="matchScore">النتيجة المتوقعة (مثال: 2-1)</label>
+            <input type="text" id="matchScore" placeholder="0-0">
+          </div>
+          
+          <button onclick="makePrediction6()">🚀 توليد التوقع (الذكاء 42)</button>
+        </div>
+
+        <div id="result" style="margin-top: 30px;"></div>
+      </div>
+    </div>
+
+    <!-- صفحة الإحصائيات -->
+    <div class="tab-content" id="statistics-tab" style="display: none;">
+      <div class="card">
+        <h2 class="card-title">📊 إدخال الإحصائيات المتقدمة</h2>
+        <p>يمكنك إدخال إحصائيات متعددة للحصول على توقعات أكثر دقة.</p>
+        
+        <div class="input-group">
+          <label for="advancedStats">الإحصائيات المتقدمة</label>
+          <textarea id="advancedStats" placeholder="أدخل الإحصائيات المتقدمة هنا (يمكنك إدخال أي نص يحتوي على أرقام)" style="height: 300px;"></textarea>
+        </div>
+        
+        <button onclick="analyzeAdvancedStats()">🔍 تحليل الإحصائيات</button>
+        
+        <div id="advancedResult" style="margin-top: 20px;"></div>
+      </div>
+    </div>
+
+    <!-- صفحة التاريخ -->
+    <div class="tab-content" id="history-tab" style="display: none;">
+      <div class="card">
+        <h2 class="card-title">🕒 تاريخ التوقعات</h2>
+        <p>عرض جميع التوقعات التي قمت بها سابقًا.</p>
+        
+        <div style="display: flex; gap: 10px; margin: 20px 0;">
+          <button onclick="loadPredictionHistory()">تحديث القائمة</button>
+          <button onclick="clearHistory()" style="background: #e94560;">مسح التاريخ</button>
+          <button onclick="exportData()">تصدير البيانات</button>
+        </div>
+        
+        <div id="historyList" style="max-height: 500px; overflow-y: auto; margin-top: 20px;">
+          <p style="text-align: center; color: var(--gray);">لا يوجد تاريخ توقعات بعد. قم بإنشاء بعض التوقعات أولاً!</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- التذييل -->
+  <footer>
+    <div class="contact-info">
+      <div class="contact-item">
+        <span class="contact-icon">📧</span>
+        <a href="mailto:stailiabdo24@gmail.com">stailiabdo24@gmail.com</a>
+      </div>
+      <div class="contact-item">
+        <span class="contact-icon">📞</span>
+        <a href="tel:+21265869780">+21265869780</a>
+      </div>
+    </div>
+    <p>
+      <a href="#">سياسة الخصوصية</a> | <a href="#">اتصل بنا</a> | <a href="#">شروط الاستخدام</a>
+    </p>
+    <p>© 2025 Football Prediction 3D. جميع الحقوق محفوظة.</p>
+  </footer>
+
+  <script>
+    // التحقق من حالة تسجيل الدخول
+    let isLoggedIn = localStorage.getItem('isLoggedIn') === 'true';
+    let username = localStorage.getItem('username') || 'زائر';
+    
+    // تحديث واجهة المستخدم
+    document.getElementById('userName').textContent = username;
+    document.getElementById('userInitial').textContent = username === 'زائر' ? '👤' : username.charAt(0);
+    
+    if (!isLoggedIn) {
+      document.querySelector('.logout').style.display = 'none';
+    } else {
+      document.querySelector('.logout').style.display = 'block';
+    }
+
+    // عرض/إخفاء نافذة تسجيل الدخول
+    function showLoginModal() {
+      document.getElementById('loginModal').style.display = 'flex';
+    }
+    
+    function closeLoginModal() {
+      document.getElementById('loginModal').style.display = 'none';
+    }
+
+    // تسجيل الدخول
+    function login() {
+      const user = document.getElementById('loginUsername').value;
+      const pass = document.getElementById('loginPassword').value;
+      
+      if (user.trim() === '' || pass.trim() === '') {
+        alert('⚠️ يرجى إدخال اسم المستخدم وكلمة المرور');
+        return;
+      }
+
+      localStorage.setItem('isLoggedIn', 'true');
+      localStorage.setItem('username', user);
+      username = user;
+      
+      document.getElementById('userName').textContent = username;
+      document.getElementById('userInitial').textContent = username.charAt(0);
+      document.querySelector('.logout').style.display = 'block';
+      
+      closeLoginModal();
+      alert('✅ تم تسجيل الدخول بنجاح!');
+    }
+
+    // تسجيل الخروج
+    function logout() {
+      localStorage.removeItem('isLoggedIn');
+      localStorage.removeItem('username');
+      isLoggedIn = false;
+      username = 'زائر';
+      
+      document.getElementById('userName').textContent = username;
+      document.getElementById('userInitial').textContent = '👤';
+      document.querySelector('.logout').style.display = 'none';
+      
+      alert('👋 تم تسجيل الخروج بنجاح!');
+    }
+
+    // فتح وإغلاق القائمة الجانبية
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('active');
+    }
+
+    // التبديل بين علامات التبويب
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        
+        const tabId = this.getAttribute('data-tab');
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        document.getElementById(tabId + '-tab').classList.add('active');
+      });
+    });
+
+    // التبديل بين الأنظمة
+    function switchSystem(systemId) {
+      // تحديث القائمة الجانبية
+      document.querySelectorAll('.system-link').forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('data-system') === systemId) {
+          link.classList.add('active');
+        }
+      });
+      
+      // إخفاء جميع أنظمة المحتوى
+      document.querySelectorAll('.system-content').forEach(content => {
+        content.style.display = 'none';
+      });
+      
+      // عرض النظام المحدد
+      document.getElementById(systemId).style.display = 'block';
+      
+      // التمرير إلى النظام المحدد
+      document.querySelector('.system-content').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // تحديث الروابط في القائمة الجانبية
+    document.querySelectorAll('.system-link').forEach(link => {
+      link.addEventListener('click', function(e) {
+        e.preventDefault();
+        const systemId = this.getAttribute('data-system');
+        switchSystem(systemId);
+        toggleSidebar(); // إغلاق القائمة بعد الاختيار
+      });
+    });
+
+    // نظام التوقع 1: 61 توقع (نسخة النصوص)
+    const predictions1 = {
+      1: "الفريق الأول يسجل في أي وقت",
+      2: "أكثر من 3.5 هدف",
+      3: "الفريق الثاني يسجل الأخير",
+      4: "بطاقة حمراء",
+      5: "الفريق الأول أو الثاني",
+      6: "أقل من 1.5 هدف",
+      7: "هدف قبل الدقيقة 30",
+      8: "الفريق الأضعف يقدر يخسر بهدف واحد ومازال الرهان صحيح",
+      9: "الفريق الأول يفوز + أكثر أهداف",
+      10: "الشوط الأول أقل من 1.5 هدف",
+      11: "تعادل أو أكثر من عدد أهداف",
+      12: "الفريق الثاني يفوز + أقل أهداف",
+      13: "عدد الأهداف فردي",
+      14: "الفريق الثاني أو التعادل",
+      15: "فوز الفريق الأول في الشوط الأول / فوز الفريق الثاني في النهاية",
+      16: "الفريقين يسجلو",
+      17: "أقل من 0.5 هدف",
+      18: "الفريق الأول يسجل في الشوط الأول + أكثر من 0.5 هدف",
+      19: "الهدف الأول في أول 15 دقيقة",
+      20: "توقع متقدم للفريق الأول",
+      21: "أهداف في الشوطين",
+      22: "أكثر من 8.5 كورنيرات",
+      23: "الفريق الثاني يسجل في أي وقت",
+      24: "فريق يسجل في الشوطين",
+      25: "الشوط الثاني أقل من 1.5 هدف",
+      26: "تعادل في نهاية المباراة",
+      27: "الفريق الأول أول Corner",
+      28: "الفريق الثاني أول Corner",
+      29: "الهدف الأول في أول 30 دقيقة",
+      30: "الفريق الأول يسجل الأول",
+      31: "أكثر من 4 أهداف بالضبط",
+      32: "الفريق الأول ما يسجلش",
+      33: "الفريق الثاني ما يسجلش",
+      34: "الفريق الأول أو التعادل",
+      35: "الفريق الأول يفوز + أقل أهداف",
+      36: "فوز الفريق الأول في الشوط الأول",
+      37: "الفريق الثاني يسجل في الشوط الأول",
+      38: "أكثر من 0.5 هدف",
+      39: "الفريق المرشح خاصو يربح بفارق هدفين أو أكثر",
+      40: "واحد من الفرق ما يسجلش",
+      41: "الفريقين يسجلو في الشوطين",
+      42: "الفريق الأول يفوز + أكثر أهداف",
+      43: "تركيبات نتائج خاصة (Mix)",
+      44: "توقع متقدم للفريق الثاني",
+      45: "فوز الفريق الثاني في الشوط الأول",
+      46: "بين 0 و1 هدف",
+      47: "4 أهداف أو أكثر",
+      48: "الفريق الأول يفوز + أقل أهداف",
+      49: "الفريق الثاني يفوز + أكثر أهداف",
+      50: "عدد الأهداف زوجي",
+      51: "الفريق الأول يسجل في الشوطين",
+      52: "الفريق الأول ما يسجلش",
+      53: "الفريق الثاني أول Corner",
+      54: "الفريق الأول يفوز + أكثر أهداف",
+      55: "الفريق الأول يسجل في أي وقت",
+      56: "تعادل أو الفريق الثاني",
+      57: "الفريق الأول يسجل في أي وقت",
+      58: "الفريق الأول يسجل في أي وقت",
+      59: "الفريق الثاني يسجل في أي وقت",
+      60: "فريق يفوز بالشوطين معاً",
+      61: "عدد الأهداف فردي"
+    };
+
+    function makePrediction1() {
+      let rawText = document.getElementById("statsInput1").value;
+      if (!rawText.trim()) {
+        alert("⚠️ يجب لصق الإحصائيات أولاً!");
+        return;
+      }
+
+      let numbers = rawText.match(/\d+(\.\d+)?/g);
+      if (!numbers) {
+        alert("❌ لم يتم العثور على أرقام!");
+        return;
+      }
+      numbers = numbers.map(Number);
+
+      let total = numbers.reduce((a,b) => a+b, 0);
+      let avg = total / numbers.length;
+      let score = total * avg;
+      let choice = Math.floor(score) % 61 + 1;
+      let predictionText = predictions1[choice];
+
+      let html = `
+        <div class="card">
+          <h3 style="color: var(--accent); text-align: center; margin-bottom: 20px;">🎯 نتيجة التوقع (نظام 61)</h3>
+          <table>
+            <tr><th>📊 المعلومة</th><th>القيمة</th></tr>
+            <tr><td>عدد المعطيات</td><td>${numbers.length}</td></tr>
+            <tr><td>المجموع</td><td>${total.toFixed(2)}</td></tr>
+            <tr><td>المتوسط</td><td>${avg.toFixed(2)}</td></tr>
+            <tr><td>🔢 الرمز</td><td class="highlight">${choice}</td></tr>
+            <tr><td>🎯 التوقع</td><td class="highlight">${predictionText}</td></tr>
+            <tr><td>⏰ الوقت</td><td>${new Date().toLocaleString('ar-EG')}</td></tr>
+          </table>
+        </div>
+      `;
+      document.getElementById("result").innerHTML = html;
+      
+      // حفظ في التاريخ
+      saveToHistory("نظام 61", choice, predictionText);
+    }
+
+    // نظام التوقع 2: 42 توقع (نسخة الرموز)
+    const predictions2 = {
+      1: "MMT", 2: "2//1", 3: "2MT", 4: "1FT", 5: "1//0", 
+      6: "XH", 7: "0//0", 8: "01/2", 9: "2//2", 10: "P2.5",
+      11: "PRO E1", 12: "XFT", 13: "M1.5", 14: "P1.5", 15: "X/P", 
+      16: "1/M", 17: "P4", 18: "2/P", 19: "1//2", 20: "2/M", 
+      21: "M3.5", 22: "PRO E2", 23: "X/M", 24: "0-1 B", 25: "1H", 
+      26: "PMT", 27: "XMT", 28: "2FT", 29: "bb", 30: "0//1", 
+      31: "2-3 BUT", 32: "1/P", 33: "DC 1X", 34: "2/1", 35: "+4B", 
+      36: "AB", 37: "1//1", 38: "M2.5", 39: "DC 12", 40: "2H", 
+      41: "DC X2", 42: "1MT/P.05"
+    };
+
+    function makePrediction2() {
+      let rawText = document.getElementById("statsInput2").value;
+      if (!rawText.trim()) {
+        alert("⚠️ يجب لصق الإحصائيات أولاً!");
+        return;
+      }
+
+      let numbers = rawText.match(/\d+(\.\d+)?/g);
+      if (!numbers) {
+        alert("❌ لم يتم العثور على أرقام!");
+        return;
+      }
+      numbers = numbers.map(Number);
+
+      let total = numbers.reduce((a,b) => a+b, 0);
+      let avg = total / numbers.length;
+      let score = total * avg;
+      let choice = Math.floor(score) % 42 + 1;
+      let predictionText = predictions2[choice];
+
+      let html = `
+        <div class="card">
+          <h3 style="color: var(--accent); text-align: center; margin-bottom: 20px;">🎯 نتيجة التوقع (نظام 42)</h3>
+          <table>
+            <tr><th>📊 المعلومة</th><th>القيمة</th></tr>
+            <tr><td>عدد المعطيات</td><td>${numbers.length}</td></tr>
+            <tr><td>المجموع</td><td>${total.toFixed(2)}</td></tr>
+            <tr><td>المتوسط</td><td>${avg.toFixed(2)}</td></tr>
+            <tr><td>🔢 الرمز</td><td class="highlight">${choice}</td></tr>
+            <tr><td>🎯 التوقع</td><td class="highlight">${predictionText}</td></tr>
+            <tr><td>⏰ الوقت</td><td>${new Date().toLocaleString('ar-EG')}</td></tr>
+          </table>
+        </div>
+      `;
+      document.getElementById("result").innerHTML = html;
+      
+      // حفظ في التاريخ
+      saveToHistory("نظام 42", choice, predictionText);
+    }
+
+    // نظام التوقع 3: إحصائي 61
+    function makePrediction3() {
+      const team1 = document.getElementById("team1Name").value;
+      const team2 = document.getElementById("team2Name").value;
+      const matches1 = parseInt(document.getElementById("team1Matches").value) || 0;
+      const goals_for1 = parseInt(document.getElementById("team1GoalsFor").value) || 0;
+      const goals_against1 = parseInt(document.getElementById("team1GoalsAgainst").value) || 0;
+      const matches2 = parseInt(document.getElementById("team2Matches").value) || 0;
+      const goals_for2 = parseInt(document.getElementById("team2GoalsFor").value) || 0;
+      const goals_against2 = parseInt(document.getElementById("team2GoalsAgainst").value) || 0;
+
+      if (!team1 || !team2) {
+        alert("⚠️ يجب إدخال أسماء الفريقين!");
+        return;
+      }
+
+      if (matches1 <= 0 || matches2 <= 0) {
+        alert("⚠️ يجب إدخال عدد المباريات بشكل صحيح!");
+        return;
+      }
+
+      // حساب المتوسطات
+      const avg_for1 = goals_for1 / matches1;
+      const avg_against1 = goals_against1 / matches1;
+      const avg_for2 = goals_for2 / matches2;
+      const avg_against2 = goals_against2 / matches2;
+
+      // تحويل المتوسطات إلى مؤشر واحد
+      const score = avg_for1 + avg_against1 + avg_for2 + avg_against2;
+
+      // اختيار prediction من 61
+      const choice = (Math.floor(score * 1000) % 61) + 1;
+      const predictionText = predictions1[choice];
+
+      let html = `
+        <div class="card">
+          <h3 style="color: var(--accent); text-align: center; margin-bottom: 20px;">🎯 نتيجة التوقع (إحصائي 61)</h3>
+          <table>
+            <tr><th>📊 المعلومة</th><th>القيمة</th></tr>
+            <tr><td>🏠 الفريق الأول</td><td>${team1}</td></tr>
+            <tr><td>🚩 الفريق الثاني</td><td>${team2}</td></tr>
+            <tr><td>⚽ معدل أهداف ${team1}</td><td>${avg_for1.toFixed(2)}</td></tr>
+            <tr><td>🥅 معدل أهداف دخلت على ${team1}</td><td>${avg_against1.toFixed(2)}</td></tr>
+            <tr><td>⚽ معدل أهداف ${team2}</td><td>${avg_for2.toFixed(2)}</td></tr>
+            <tr><td>🥅 معدل أهداف دخلت على ${team2}</td><td>${avg_against2.toFixed(2)}</td></tr>
+            <tr><td>🔢 الرمز</td><td class="highlight">${choice}</td></tr>
+            <tr><td>🎯 التوقع</td><td class="highlight">${predictionText}</td></tr>
+            <tr><td>⏰ الوقت</td><td>${new Date().toLocaleString('ar-EG')}</td></tr>
+          </table>
+        </div>
+      `;
+      document.getElementById("result").innerHTML = html;
+      
+      // حفظ في التاريخ
+      saveToHistory("إحصائي 61", choice, predictionText, `${team1} vs ${team2}`);
+    }
+
+    // نظام التوقع 4: إحصائي 42
+    function makePrediction4() {
+      const team1 = document.getElementById("team1Name4").value;
+      const team2 = document.getElementById("team2Name4").value;
+      const matches1 = parseInt(document.getElementById("team1Matches4").value) || 0;
+      const goals_for1 = parseInt(document.getElementById("team1GoalsFor4").value) || 0;
+      const goals_against1 = parseInt(document.getElementById("team1GoalsAgainst4").value) || 0;
+      const matches2 = parseInt(document.getElementById("team2Matches4").value) || 0;
+      const goals_for2 = parseInt(document.getElementById("team2GoalsFor4").value) || 0;
+      const goals_against2 = parseInt(document.getElementById("team2GoalsAgainst4").value) || 0;
+
+      if (!team1 || !team2) {
+        alert("⚠️ يجب إدخال أسماء الفريقين!");
+        return;
+      }
+
+      if (matches1 <= 0 || matches2 <= 0) {
+        alert("⚠️ يجب إدخال عدد المباريات بشكل صحيح!");
+        return;
+      }
+
+      // حساب المتوسطات
+      const avg_for1 = goals_for1 / matches1;
+      const avg_against1 = goals_against1 / matches1;
+      const avg_for2 = goals_for2 / matches2;
+      const avg_against2 = goals_against2 / matches2;
+
+      // تحويل المتوسطات إلى مؤشر واحد
+      const score = avg_for1 + avg_against1 + avg_for2 + avg_against2;
+
+      // اختيار prediction من 42
+      const choice = (Math.floor(score * 1000) % 42) + 1;
+      const predictionText = predictions2[choice];
+
+      let html = `
+        <div class="card">
+          <h3 style="color: var(--accent); text-align: center; margin-bottom: 20px;">🎯 نتيجة التوقع (إحصائي 42)</h3>
+          <table>
+            <tr><th>📊 المعلومة</th><th>القيمة</th></tr>
+            <tr><td>🏠 الفريق الأول</td><td>${team1}</td></tr>
+            <tr><td>🚩 الفريق الثاني</td><td>${team2}</td></tr>
+            <tr><td>⚽ معدل أهداف ${team1}</td><td>${avg_for1.toFixed(2)}</td></tr>
+            <tr><td>🥅 معدل أهداف دخلت على ${team1}</td><td>${avg_against1.toFixed(2)}</td></tr>
+            <tr><td>⚽ معدل أهداف ${team2}</td><td>${avg_for2.toFixed(2)}</td></tr>
+            <tr><td>🥅 معدل أهداف دخلت على ${team2}</td><td>${avg_against2.toFixed(2)}</td></tr>
+            <tr><td>🔢 الرمز</td><td class="highlight">${choice}</td></tr>
+            <tr><td>🎯 التوقع</td><td class="highlight">${predictionText}</td></tr>
+            <tr><td>⏰ الوقت</td><td>${new Date().toLocaleString('ar-EG')}</td></tr>
+          </table>
+        </div>
+      `;
+      document.getElementById("result").innerHTML = html;
+      
+      // حفظ في التاريخ
+      saveToHistory("إحصائي 42", choice, predictionText, `${team1} vs ${team2}`);
+    }
+
+    // نظام التوقع 5: متقدم 67
+    const predictions5 = {
+      1: "1FT", 2: "XFT", 3: "2FT", 4: "1H", 5: "XH",
+      6: "2H", 7: "M0.5", 8: "P0.5", 9: "M1.5", 10: "P1.5",
+      11: "M2.5", 12: "P2.5", 13: "M3.5", 14: "P3.5", 15: "M4.5",
+      16: "P4.5", 17: "GG", 18: "NG", 19: "DC 1X", 20: "DC 12",
+      21: "DC X2", 22: "0-1 B", 23: "2-3 B", 24: "4+ B", 25: "AH -1.5",
+      26: "AH +1.5", 27: "FST", 28: "LST", 29: "NG1", 30: "NG2",
+      31: "1H M1.5", 32: "2H M1.5", 33: "BOTH H", 34: "G15", 35: "G30",
+      36: "C+8.5", 37: "C-8.5", 38: "1C", 39: "2C", 40: "RC",
+      41: "Y+3.5", 42: "PRO E1", 43: "PRO E2", 44: "X/P", 45: "1/M",
+      46: "2/M", 47: "1/P", 48: "2/P", 49: "PMT", 50: "XMT",
+      51: "MMT", 52: "bb", 53: "AB", 54: "1MT/P.05", 55: "2MT",
+      56: "01/2", 57: "2/1", 58: "+4B", 59: "FST15", 60: "FST30",
+      61: "NoGoal", 62: "OddGoals", 63: "EvenGoals", 64: "WinBothH",
+      65: "ScoreBothH", 66: "AnytimeGoal1", 67: "AnytimeGoal2"
+    };
+
+    function makePrediction5() {
+      const team1 = document.getElementById("team1Name5").value;
+      const team2 = document.getElementById("team2Name5").value;
+      const matches_team1 = parseInt(document.getElementById("team1Matches5").value) || 0;
+      const matches_team2 = parseInt(document.getElementById("team2Matches5").value) || 0;
+      const goals_scored1 = parseInt(document.getElementById("team1Goals5").value) || 0;
+      const goals_scored2 = parseInt(document.getElementById("team2Goals5").value) || 0;
+      const goals_conceded1 = parseInt(document.getElementById("team1Conceded5").value) || 0;
+      const goals_conceded2 = parseInt(document.getElementById("team2Conceded5").value) || 0;
+
+      if (!team1 || !team2) {
+        alert("⚠️ يجب إدخال أسماء الفريقين!");
+        return;
+      }
+
+      if (matches_team1 <= 0 || matches_team2 <= 0) {
+        alert("⚠️ يجب إدخال عدد المباريات بشكل صحيح!");
+        return;
+      }
+
+      // حساب المتوسطات
+      const avg_scored1 = goals_scored1 / Math.max(matches_team1, 1);
+      const avg_conceded1 = goals_conceded1 / Math.max(matches_team1, 1);
+      const avg_scored2 = goals_scored2 / Math.max(matches_team2, 1);
+      const avg_conceded2 = goals_conceded2 / Math.max(matches_team2, 1);
+
+      // مؤشر يعتمد على الفرق بين الهجوم والدفاع لكل فريق
+      const score_index = Math.floor((avg_scored1 - avg_conceded2 + avg_scored2 - avg_conceded1) * 10);
+
+      // تحويل المؤشر لرقم Prediction بين 1 و 67
+      const pred_index = (score_index % 67) + 1;
+      const final_prediction = predictions5[pred_index];
+
+      let html = `
+        <div class="card">
+          <h3 style="color: var(--accent); text-align: center; margin-bottom: 20px;">🎯 نتيجة التوقع (متقدم 67)</h3>
+          <table>
+            <tr><th>📊 المعلومة</th><th>القيمة</th></tr>
+            <tr><td>🏠 الفريق الأول</td><td>${team1}</td></tr>
+            <tr><td>🚩 الفريق الثاني</td><td>${team2}</td></tr>
+            <tr><td>⚽ معدل هجوم ${team1}</td><td>${avg_scored1.toFixed(2)}</td></tr>
+            <tr><td>🥅 معدل دفاع ${team1}</td><td>${avg_conceded1.toFixed(2)}</td></tr>
+            <tr><td>⚽ معدل هجوم ${team2}</td><td>${avg_scored2.toFixed(2)}</td></tr>
+            <tr><td>🥅 معدل دفاع ${team2}</td><td>${avg_conceded2.toFixed(2)}</td></tr>
+            <tr><td>🔢 الرمز</td><td class="highlight">${pred_index}</td></tr>
+            <tr><td>🎯 التوقع</td><td class="highlight">${final_prediction}</td></tr>
+            <tr><td>⏰ الوقت</td><td>${new Date().toLocaleString('ar-EG')}</td></tr>
+          </table>
+        </div>
+      `;
+      document.getElementById("result").innerHTML = html;
+      
+      // حفظ في التاريخ
+      saveToHistory("متقدم 67", pred_index, final_prediction, `${team1} vs ${team2}`);
+    }
+
+    // نظام التوقع 6: الذكاء 42
+    function makePrediction6() {
+      const match_id = document.getElementById("matchId").value;
+      const score = document.getElementById("matchScore").value;
+      
+      if (!match_id) {
+        alert("⚠️ يجب إدخال معرف المباراة!");
+        return;
+      }
+
+      // تحويل السكور لأرقام
+      let home = 0, away = 0;
+      if (score.includes("-")) {
+        const parts = score.split("-");
+        home = parseInt(parts[0]) || 0;
+        away = parseInt(parts[1]) || 0;
+      }
+
+      // 1️⃣ Hash
+      const hash_value = hashCode(match_id);
+      const index1 = (hash_value % 42) + 1;
+
+      // 2️⃣ Random Weighted
+      const index2 = Math.floor(Math.random() * 42) + 1;
+
+      // 3️⃣ Majority (من مجموع النتيجة)
+      const index3 = ((home + away) % 42) + 1;
+
+      // 4️⃣ Reverse
+      const index4 = 43 - index1;
+
+      // 5️⃣ Score Bias
+      const index5 = (home * 10 + away) % 42 + 1;
+
+      // 6️⃣ Time Based
+      const index6 = (new Date().getSeconds() % 42) + 1;
+
+      // 7️⃣ Mix Voting (الأكثر تكرار)
+      const candidates = [index1, index2, index3, index4, index5, index6];
+      const index7 = getMostFrequent(candidates);
+
+      // ✅ اختيار النتيجة النهائية
+      const final_index = index7;
+      const final_prediction = predictions2[final_index];
+
+      let html = `
+        <div class="card">
+          <h3 style="color: var(--accent); text-align: center; margin-bottom: 20px;">🎯 نتيجة التوقع (الذكاء 42)</h3>
+          <table>
+            <tr><th>📊 المعلومة</th><th>القيمة</th></tr>
+            <tr><td>🆔 معرف المباراة</td><td>${match_id}</td></tr>
+            <tr><td>🔢 النتيجة المدخلة</td><td>${score}</td></tr>
+            <tr><td>🧮 الطريقة 1 (Hash)</td><td>${index1}</td></tr>
+            <tr><td>🎲 الطريقة 2 (عشوائي)</td><td>${index2}</td></tr>
+            <tr><td>➕ الطريقة 3 (مجموع الأهداف)</td><td>${index3}</td></tr>
+            <tr><td>🔄 الطريقة 4 (عكس Hash)</td><td>${index4}</td></tr>
+            <tr><td>⚽ الطريقة 5 (تحيز النتيجة)</td><td>${index5}</td></tr>
+            <tr><td>⏱ الطريقة 6 (حسب الوقت)</td><td>${index6}</td></tr>
+            <tr><td>🗳 الطريقة 7 (الأكثر تكراراً)</td><td class="highlight">${index7}</td></tr>
+            <tr><td>🎯 التوقع النهائي</td><td class="highlight">${final_prediction}</td></tr>
+            <tr><td>⏰ الوقت</td><td>${new Date().toLocaleString('ar-EG')}</td></tr>
+          </table>
+        </div>
+      `;
+      document.getElementById("result").innerHTML = html;
+      
+      // حفظ في التاريخ
+      saveToHistory("الذكاء 42", final_index, final_prediction, match_id);
+    }
+
+    // دالة مساعدة لحساب الهاش
+    function hashCode(str) {
+      let hash = 0;
+      for (let i = 0; i < str.length; i++) {
+        const char = str.charCodeAt(i);
+        hash = ((hash << 5) - hash) + char;
+        hash = hash & hash; // Convert to 32bit integer
+      }
+      return Math.abs(hash);
+    }
+
+    // دالة مساعدة للحصول على القيمة الأكثر تكراراً
+    function getMostFrequent(arr) {
+      const frequency = {};
+      let maxFreq = 0;
+      let mostFrequent = arr[0];
+      
+      for (let val of arr) {
+        frequency[val] = (frequency[val] || 0) + 1;
+        if (frequency[val] > maxFreq) {
+          maxFreq = frequency[val];
+          mostFrequent = val;
+        }
+      }
+      
+      return mostFrequent;
+    }
+
+    // تحليل الإحصائيات المتقدمة
+    function analyzeAdvancedStats() {
+      const stats = document.getElementById("advancedStats").value;
+      if (!stats.trim()) {
+        alert("⚠️ يجب إدخال الإحصائيات أولاً!");
+        return;
+      }
+
+      const numbers = stats.match(/\d+(\.\d+)?/g);
+      if (!numbers) {
+        document.getElementById("advancedResult").innerHTML = "<p style='color: #e94560; text-align: center;'>❌ لم يتم العثور على أرقام في النص!</p>";
+        return;
+      }
+
+      const numArray = numbers.map(Number);
+      const total = numArray.reduce((a, b) => a + b, 0);
+      const avg = total / numArray.length;
+      const max = Math.max(...numArray);
+      const min = Math.min(...numArray);
+      const count = numArray.length;
+
+      let html = `
+        <div class="card">
+          <h3 style="color: var(--accent); text-align: center; margin-bottom: 20px;">📊 تحليل الإحصائيات</h3>
+          <table>
+            <tr><th>📊 المعلومة</th><th>القيمة</th></tr>
+            <tr><td>عدد الأرقام</td><td>${count}</td></tr>
+            <tr><td>المجموع</td><td>${total.toFixed(2)}</td></tr>
+            <tr><td>المتوسط</td><td>${avg.toFixed(2)}</td></tr>
+            <tr><td>أعلى قيمة</td><td>${max}</td></tr>
+            <tr><td>أقل قيمة</td><td>${min}</td></tr>
+            <tr><td>الانحراف المعياري</td><td>${calculateStdDev(numArray).toFixed(2)}</td></tr>
+          </table>
+          <div style="margin-top: 20px; padding: 15px; background: rgba(0, 255, 204, 0.1); border-radius: 10px;">
+            <h4 style="color: var(--accent); margin-bottom: 10px;">📌 ملاحظة:</h4>
+            <p>يمكنك استخدام هذه القيم في أي من أنظمة التوقع أعلاه للحصول على نتائج أكثر دقة.</p>
+          </div>
+        </div>
+      `;
+      document.getElementById("advancedResult").innerHTML = html;
+    }
+
+    // حساب الانحراف المعياري
+    function calculateStdDev(values) {
+      const avg = values.reduce((a, b) => a + b, 0) / values.length;
+      const squareDiffs = values.map(value => {
+        const diff = value - avg;
+        return diff * diff;
+      });
+      const avgSquareDiff = squareDiffs.reduce((a, b) => a + b, 0) / squareDiffs.length;
+      return Math.sqrt(avgSquareDiff);
+    }
+
+    // حفظ التوقع في التاريخ
+    function saveToHistory(system, code, prediction, matchInfo = "") {
+      if (!isLoggedIn) {
+        alert("💡 قم بتسجيل الدخول لحفظ تاريخ التوقعات!");
+        return;
+      }
+
+      const history = JSON.parse(localStorage.getItem('predictionHistory') || '[]');
+      const entry = {
+        id: Date.now(),
+        system: system,
+        code: code,
+        prediction: prediction,
+        matchInfo: matchInfo,
+        timestamp: new Date().toLocaleString('ar-EG')
+      };
+
+      history.push(entry);
+      localStorage.setItem('predictionHistory', JSON.stringify(history));
+    }
+
+    // تحميل تاريخ التوقعات
+    function loadPredictionHistory() {
+      if (!isLoggedIn) {
+        document.getElementById("historyList").innerHTML = "<p style='text-align: center; color: #e94560;'>⚠️ يجب تسجيل الدخول لعرض تاريخ التوقعات!</p>";
+        return;
+      }
+
+      const history = JSON.parse(localStorage.getItem('predictionHistory') || '[]');
+      if (history.length === 0) {
+        document.getElementById("historyList").innerHTML = "<p style='text-align: center; color: var(--gray);'>لا يوجد تاريخ توقعات بعد. قم بإنشاء بعض التوقعات أولاً!</p>";
+        return;
+      }
+
+      let html = "<div style='display: grid; gap: 15px;'>";
+      history.reverse().forEach(item => {
+        html += `
+          <div class="card" style="padding: 15px; background: rgba(255,255,255,0.03);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <span style="color: var(--primary); font-weight: bold;">${item.system}</span>
+              <span style="color: var(--gray); font-size: 12px;">${item.timestamp}</span>
+            </div>
+            <div style="margin-bottom: 10px;">
+              ${item.matchInfo ? `<div style="color: var(--accent); margin-bottom: 5px;">${item.matchInfo}</div>` : ''}
+              <div><strong>🔢 الرمز:</strong> <span class="highlight">${item.code}</span></div>
+              <div><strong>🎯 التوقع:</strong> <span class="highlight">${item.prediction}</span></div>
+            </div>
+          </div>
+        `;
+      });
+      html += "</div>";
+      
+      document.getElementById("historyList").innerHTML = html;
+    }
+
+    // مسح تاريخ التوقعات
+    function clearHistory() {
+      if (!isLoggedIn) {
+        alert("⚠️ يجب تسجيل الدخول أولاً!");
+        return;
+      }
+
+      if (confirm("⚠️ هل أنت متأكد أنك تريد مسح جميع تاريخ التوقعات؟")) {
+        localStorage.removeItem('predictionHistory');
+        document.getElementById("historyList").innerHTML = "<p style='text-align: center; color: var(--gray);'>تم مسح تاريخ التوقعات بنجاح!</p>";
+        alert("✅ تم مسح تاريخ التوقعات بنجاح!");
+      }
+    }
+
+    // تصدير البيانات
+    function exportData() {
+      if (!isLoggedIn) {
+        alert("⚠️ يجب تسجيل الدخول أولاً!");
+        return;
+      }
+
+      const history = JSON.parse(localStorage.getItem('predictionHistory') || '[]');
+      if (history.length === 0) {
+        alert("⚠️ لا يوجد بيانات لتصديرها!");
+        return;
+      }
+
+      const csvContent = "data:text/csv;charset=utf-8," + 
+        "النظام,الرمز,التوقع,معلومات المباراة,التاريخ\n" +
+        history.map(item => 
+          `"${item.system}","${item.code}","${item.prediction}","${item.matchInfo}","${item.timestamp}"`
+        ).join("\n");
+
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", "football_predictions_" + new Date().toISOString().slice(0,10) + ".csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // تحميل تاريخ التوقعات عند فتح صفحة التاريخ
+    document.querySelector('[data-tab="history"]').addEventListener('click', loadPredictionHistory);
+
+    // إغلاق القائمة الجانبية عند النقر خارجها
+    document.addEventListener('click', function(event) {
+      const sidebar = document.getElementById('sidebar');
+      const menuToggle = document.querySelector('.menu-toggle');
+      
+      if (sidebar.classList.contains('active') && 
+          !sidebar.contains(event.target) && 
+          event.target !== menuToggle) {
+        sidebar.classList.remove('active');
+      }
+    });
+
+    // إغلاق القائمة الجانبية عند الضغط على ESC
+    document.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape') {
+        document.getElementById('sidebar').classList.remove('active');
+        document.getElementById('loginModal').style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>
